@@ -71,13 +71,13 @@ public final class BossAltarManager implements Listener {
         }
 
         Block clicked = event.getClickedBlock();
-        if (clicked == null || !isValidAltarCore(clicked.getType())) {
+        if (clicked == null || !isValidAltarCore(clicked.getType()) || isSlimefunBlock(clicked)) {
             return;
         }
 
         Player player = event.getPlayer();
         ItemStack held = event.getItem();
-        if (held == null || held.getType().isAir()) {
+        if (held == null || held.getType().isAir() || isCustomItem(held)) {
             return;
         }
 
@@ -120,6 +120,35 @@ public final class BossAltarManager implements Listener {
 
         Location altarCenter = clicked.getLocation().add(0.5, 1.0, 0.5);
         executeInvocationRitual(world, altarCenter, player, bossType);
+    }
+
+
+    private static boolean isCustomItem(ItemStack item) {
+        if (!item.hasItemMeta()) {
+            return false;
+        }
+        var meta = item.getItemMeta();
+        return meta.hasDisplayName()
+                || meta.hasCustomModelData()
+                || !meta.getPersistentDataContainer().isEmpty();
+    }
+
+    private static boolean isSlimefunBlock(Block block) {
+        try {
+            Class<?> cacheUtils = Class.forName("com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils");
+            Object res = cacheUtils.getMethod("hasBlock", Location.class).invoke(null, block.getLocation());
+            if (Boolean.TRUE.equals(res)) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> bs = Class.forName("me.mrCookieSlime.Slimefun.api.BlockStorage");
+            Object res = bs.getMethod("hasBlockInfo", Block.class).invoke(null, block);
+            return Boolean.TRUE.equals(res);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private boolean isValidAltarCore(Material mat) {
